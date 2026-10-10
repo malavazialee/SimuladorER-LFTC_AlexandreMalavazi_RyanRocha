@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RegexLab · Simulador de Expressões Regulares (LFTC)</title>
+  <meta name="description" content="Simulador de expressões regulares: construção de Thompson, AFND-ε, simulação passo a passo e testador REGEXP. Trabalho de LFTC - UNESP Presidente Prudente.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="logo">ε</span>
+      <div>
+        <h1>RegexLab</h1>
+        <p>Simulador de Expressões Regulares &middot; LFTC</p>
+      </div>
+    </div>
+    <nav class="modos" role="tablist">
+      <button class="modo ativo" data-modo="formal" id="btn-formal">ER formal &rarr; AFND-ε</button>
+      <button class="modo" data-modo="regexp" id="btn-regexp">REGEXP</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= MODO FORMAL ================= -->
+    <section id="modo-formal" class="painel-modo">
+      <div class="cartao entrada">
+        <label for="er-input">Expressão regular</label>
+        <div class="linha-er">
+          <input id="er-input" type="text" spellcheck="false" autocomplete="off" value="(a|b)*abb">
+          <select id="exemplos" aria-label="Exemplos"></select>
+        </div>
+        <div class="teclas" id="teclas">
+          <button data-ins="ε" title="cadeia vazia">ε</button>
+          <button data-ins="∅" title="linguagem vazia">∅</button>
+          <button data-ins="|" title="união">|</button>
+          <button data-ins="*" title="fecho de Kleene">*</button>
+          <button data-ins="(" >(</button>
+          <button data-ins=")" >)</button>
+        </div>
+        <div id="er-status" class="status"></div>
+        <div class="grade-info">
+          <div><span class="rot">Agrupamento implícito</span><code id="er-agrupada">—</code></div>
+          <div><span class="rot">Símbolos da ER</span><code id="er-alfabeto">—</code></div>
+          <div><span class="rot">Estados / transições</span><code id="er-tamanho">—</code></div>
+        </div>
+        <details class="ajuda">
+          <summary>Notação aceita</summary>
+          <ul>
+            <li>União: <code>|</code> ou <code>+</code> &nbsp;·&nbsp; Concatenação: justaposição ou <code>.</code> &nbsp;·&nbsp; Fecho: <code>*</code></li>
+            <li>Cadeia vazia: <code>ε</code>, <code>λ</code> ou <code>&amp;</code> &nbsp;·&nbsp; Linguagem vazia: <code>∅</code> ou <code>#</code></li>
+            <li>Precedência: <b>fecho</b> &gt; <b>concatenação</b> &gt; <b>união</b>.</li>
+            <li>Os símbolos são inferidos da ER. <code>ε</code> e <code>∅</code> não consomem símbolos.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="cartao">
+        <div class="cabeca-cartao">
+          <h2>Diagrama do AFND-ε <small>(construção de Thompson)</small></h2>
+          <div class="legenda"><i class="l-ativo"></i>ativo <i class="l-aceito"></i>final ativo</div>
+        </div>
+        <div class="rolagem"><svg id="diagrama" role="img" aria-label="Diagrama do autômato"></svg></div>
+      </div>
+
+      <div class="cartao">
+        <div class="abas" role="tablist">
+          <button class="aba ativa" data-aba="testar">Testar cadeias</button>
+          <button class="aba" data-aba="passo">Passo a passo</button>
+          <button class="aba" data-aba="tabela">Tabela δ</button>
+          <button class="aba" data-aba="linguagem">Linguagem L(ER)</button>
+        </div>
+
+        <div class="conteudo-aba" id="aba-testar">
+          <p class="dica">Uma cadeia por linha. Use <code>ε</code>, <code>λ</code> ou <code>&amp;</code> para a cadeia vazia.</p>
+          <div class="duas-col">
+            <textarea id="lote" rows="9" spellcheck="false"></textarea>
+            <div>
+              <button class="primario" id="btn-lote">Testar todas</button>
+              <div id="resumo-lote" class="resumo"></div>
+            </div>
+          </div>
+          <div class="rolagem"><table id="tab-lote" class="tabela"></table></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="aba-passo">
+          <div class="linha-er">
+            <input id="cadeia" type="text" placeholder="cadeia a simular, ex.: ababb" spellcheck="false" autocomplete="off">
+            <button class="primario" id="btn-iniciar">Iniciar</button>
+          </div>
+          <div id="fita" class="fita"></div>
+          <div class="controles">
+            <button id="btn-ini">⏮</button>
+            <button id="btn-ant">◀ Anterior</button>
+            <button id="btn-prox">Próximo ▶</button>
+            <button id="btn-fim">⏭</button>
+            <button id="btn-play">Reproduzir</button>
+          </div>
+          <div id="info-passo" class="info-passo"></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="aba-tabela">
+          <p class="dica"><b>→</b> estado inicial &nbsp; <b>*</b> estado final &nbsp; ∅ = sem transição</p>
+          <div class="rolagem"><table id="tab-delta" class="tabela delta"></table></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="aba-linguagem">
+          <div class="linha-er curta">
+            <label for="max-len">Tamanho máximo</label>
+            <input id="max-len" type="number" min="0" max="12" value="4">
+            <button class="primario" id="btn-listar">Listar</button>
+          </div>
+          <div id="lista-lang" class="chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MODO REGEXP ================= -->
+    <section id="modo-regexp" class="painel-modo oculto">
+      <div class="cartao">
+        <label for="rx-padrao">Expressão (motor JavaScript RegExp)</label>
+        <div class="linha-er">
+          <span class="barra">/</span>
+          <input id="rx-padrao" type="text" spellcheck="false" autocomplete="off" value="(\d{3})-(\d{4})">
+          <span class="barra">/</span>
+        </div>
+        <div class="flags">
+          <label><input type="checkbox" id="rx-g" checked> <b>g</b> todas as ocorrências</label>
+          <label><input type="checkbox" id="rx-i"> <b>i</b> ignorar maiúsculas</label>
+          <label><input type="checkbox" id="rx-linha"> <b>^ $</b> exigir que a linha inteira case</label>
+        </div>
+        <div id="rx-status" class="status"></div>
+      </div>
+      <div class="cartao">
+        <label for="rx-texto">Texto de teste</label>
+        <textarea id="rx-texto" rows="6" spellcheck="false">Contatos: 3141-5926 e 555-1234.
+Ligue para 999-0000 ou 123-45678.</textarea>
+        <h2 class="sub">Texto com destaques</h2>
+        <pre id="rx-saida" class="saida"></pre>
+        <div id="rx-resumo" class="resumo"></div>
+        <div class="rolagem"><table id="rx-tabela" class="tabela"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Linguagens Formais e Teoria da Computação &middot; UNESP &mdash; Presidente Prudente</p>
+    <p>Autores: Alexandre Vinícius Malavazi &amp; Ryan Victor Rocha Marson</p>
+  </footer>
+
+  <script src="src/parser.js"></script>
+  <script src="src/automato.js"></script>
+  <script src="src/diagrama.js"></script>
+  <script src="src/exemplos.js"></script>
+  <script src="src/regexp.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

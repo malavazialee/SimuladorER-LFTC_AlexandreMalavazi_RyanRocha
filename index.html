@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RegexLab · Simulador de Expressões Regulares (LFTC)</title>
-  <meta name="description" content="Simulador de expressões regulares: construção de Thompson, AFND-ε, simulação passo a passo e testador REGEXP. Trabalho de LFTC - UNESP Presidente Prudente.">
+  <title>RegexLab · Simulador de ER e Gramáticas Regulares (LFTC)</title>
+  <meta name="description" content="Simulador de Expressões Regulares e Gramáticas Regulares: construção de Thompson, AFND-ε, derivação passo a passo e testador REGEXP. Trabalho de LFTC - UNESP Presidente Prudente.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
@@ -15,11 +15,12 @@
       <span class="logo">ε</span>
       <div>
         <h1>RegexLab</h1>
-        <p>Simulador de Expressões Regulares &middot; LFTC</p>
+        <p>Simulador de ER &amp; Gramática Regular &middot; LFTC</p>
       </div>
     </div>
     <nav class="modos" role="tablist">
       <button class="modo ativo" data-modo="formal" id="btn-formal">ER formal &rarr; AFND-ε</button>
+      <button class="modo" data-modo="gr" id="btn-gr">Gramática Regular (GR)</button>
       <button class="modo" data-modo="regexp" id="btn-regexp">REGEXP</button>
     </nav>
   </header>
@@ -118,6 +119,107 @@
       </div>
     </section>
 
+    <!-- ================= MODO GRAMÁTICA REGULAR ================= -->
+    <section id="modo-gr" class="painel-modo oculto">
+      <div class="cartao entrada">
+        <label for="gr-input">Produções da Gramática (P)</label>
+        <div class="linha-er">
+          <textarea id="gr-input" rows="5" spellcheck="false" autocomplete="off" placeholder="Ex.:&#10;S -> aS | aA&#10;A -> bB&#10;B -> b"></textarea>
+          <select id="gr-exemplos" aria-label="Exemplos de Gramática Regular"></select>
+        </div>
+        <div class="teclas" id="gr-teclas">
+          <button data-ins="S">S</button>
+          <button data-ins="A">A</button>
+          <button data-ins="B">B</button>
+          <button data-ins=" -> ">&rarr;</button>
+          <button data-ins=" | ">|</button>
+          <button data-ins="ε" title="cadeia vazia">ε</button>
+          <button data-ins="λ" title="cadeia vazia (lambda)">λ</button>
+        </div>
+        <div id="gr-status" class="status"></div>
+        <div class="grade-info" id="gr-grade-info">
+          <div><span class="rot">Classificação Formal</span><span id="gr-tipo">—</span></div>
+          <div><span class="rot">Não-terminais (Vn)</span><code id="gr-vn">—</code></div>
+          <div><span class="rot">Terminais (Vt)</span><code id="gr-vt">—</code></div>
+          <div><span class="rot">Símbolo Inicial (S)</span><code id="gr-s0">—</code></div>
+          <div><span class="rot">AFND Equivalente</span><code id="gr-tamanho">—</code></div>
+        </div>
+        <details class="ajuda">
+          <summary>Notação aceita e classificação</summary>
+          <ul>
+            <li>Produções: use <code>A -&gt; aB | b</code> ou <code>A &rarr; aB | b</code> ou <code>A ::= aB | b</code>.</li>
+            <li>Cadeia vazia: <code>ε</code>, <code>λ</code> ou <code>&amp;</code>.</li>
+            <li><b>GLD (Linear à Direita):</b> produções do formato <code>A &rarr; wB</code> ou <code>A &rarr; w</code> (onde w &isin; Vt*).</li>
+            <li><b>GLUD (Linear Unitária à Direita):</b> produções onde |w| &le; 1 (<code>A &rarr; aB | a | &epsilon;</code>).</li>
+            <li><b>GLE (Linear à Esquerda):</b> produções do formato <code>A &rarr; Bw</code> ou <code>A &rarr; w</code>.</li>
+            <li>Regras que misturam linearidades ou possuem variáveis no meio (ex.: <code>S &rarr; aSb</code>) são automaticamente apontadas como não regulares.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="cartao">
+        <div class="cabeca-cartao">
+          <h2>Diagrama do AFND equivalente à GR</h2>
+          <div class="legenda"><i class="l-ativo"></i>ativo <i class="l-aceito"></i>final ativo</div>
+        </div>
+        <div class="rolagem"><svg id="gr-diagrama" role="img" aria-label="Diagrama do autômato da gramática"></svg></div>
+      </div>
+
+      <div class="cartao">
+        <div class="abas" role="tablist">
+          <button class="gr-aba ativa" data-gr-aba="testar">Testar cadeias</button>
+          <button class="gr-aba" data-gr-aba="passo">Passo a passo &amp; Derivação</button>
+          <button class="gr-aba" data-gr-aba="tabela">Tabela &delta; &amp; Produções</button>
+          <button class="gr-aba" data-gr-aba="linguagem">Linguagem L(G)</button>
+        </div>
+
+        <div class="conteudo-aba" id="gr-aba-testar">
+          <p class="dica">Uma cadeia por linha. Use <code>ε</code>, <code>λ</code> ou <code>&amp;</code> para a cadeia vazia.</p>
+          <div class="duas-col">
+            <textarea id="gr-lote" rows="9" spellcheck="false"></textarea>
+            <div>
+              <button class="primario" id="btn-gr-lote">Testar todas</button>
+              <div id="gr-resumo-lote" class="resumo"></div>
+            </div>
+          </div>
+          <div class="rolagem"><table id="gr-tab-lote" class="tabela"></table></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="gr-aba-passo">
+          <div class="linha-er">
+            <input id="gr-cadeia" type="text" placeholder="cadeia a simular e derivar, ex.: aabb" spellcheck="false" autocomplete="off">
+            <button class="primario" id="btn-gr-iniciar">Iniciar</button>
+          </div>
+          <div id="gr-fita" class="fita"></div>
+          <div class="controles">
+            <button id="btn-gr-ini">⏮</button>
+            <button id="btn-gr-ant">◀ Anterior</button>
+            <button id="btn-gr-prox">Próximo ▶</button>
+            <button id="btn-gr-fim">⏭</button>
+            <button id="btn-gr-play">Reproduzir</button>
+          </div>
+          <div id="gr-info-passo" class="info-passo"></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="gr-aba-tabela">
+          <h2 class="sub">Definição Formal G = (Vn, Vt, P, S)</h2>
+          <div class="rolagem"><table id="gr-tab-producoes" class="tabela" style="margin-bottom:1.5rem"></table></div>
+          <h2 class="sub">Tabela de Transição &delta; do AFND Equivalente</h2>
+          <p class="dica"><b>&rarr;</b> estado inicial &nbsp; <b>*</b> estado final &nbsp; &empty; = sem transição</p>
+          <div class="rolagem"><table id="gr-tab-delta" class="tabela delta"></table></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="gr-aba-linguagem">
+          <div class="linha-er curta">
+            <label for="gr-max-len">Tamanho máximo</label>
+            <input id="gr-max-len" type="number" min="0" max="10" value="4">
+            <button class="primario" id="btn-gr-listar">Listar</button>
+          </div>
+          <div id="gr-lista-lang" class="chips"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= MODO REGEXP ================= -->
     <section id="modo-regexp" class="painel-modo oculto">
       <div class="cartao">
@@ -156,6 +258,9 @@ Ligue para 999-0000 ou 123-45678.</textarea>
   <script src="src/diagrama.js"></script>
   <script src="src/exemplos.js"></script>
   <script src="src/regexp.js"></script>
+  <script src="src/gramatica.js"></script>
+  <script src="src/exemplos_gr.js"></script>
+  <script src="src/app_gr.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

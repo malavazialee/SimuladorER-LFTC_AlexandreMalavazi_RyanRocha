@@ -37,6 +37,7 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('.modo').forEach(function (x) { x.classList.toggle('ativo', x === b); });
       $('modo-formal').classList.toggle('oculto', b.dataset.modo !== 'formal');
+      var mgr = $('modo-gr'); if (mgr) mgr.classList.toggle('oculto', b.dataset.modo !== 'gr');
       $('modo-regexp').classList.toggle('oculto', b.dataset.modo !== 'regexp');
     });
   });
@@ -227,4 +228,5 @@
   testarLote();
   listar();
   RegexpModo.executar();
+  if (window.AppGR) window.AppGR.init();
 })();

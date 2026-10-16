@@ -101,16 +101,18 @@
       maxY = Math.max(maxY, ly + 14, curvo ? qy + 4 : 0);
     });
 
+    var finais = Array.isArray(a.finals) ? a.finals : (a.final !== undefined ? [a.final] : []);
     for (q = 0; q < a.n; q++) {
       var P = pos[q];
       maxX = Math.max(maxX, P.x);
       // Estados isolados e colunas altas também precisam caber no viewBox.
       minY = Math.min(minY, P.y - R - 8);
       maxY = Math.max(maxY, P.y + R + 8);
-      var grp = el('g', { class: 'no', id: 'no-q' + q });
+      var grp = el('g', { class: 'no', 'data-q': String(q) });
       grp.appendChild(el('circle', { cx: P.x, cy: P.y, r: R }));
-      if (q === a.final) grp.appendChild(el('circle', { cx: P.x, cy: P.y, r: R - 5, class: 'interno' }));
-      grp.appendChild(el('text', { x: P.x, y: P.y + 4, 'text-anchor': 'middle' }, 'q' + q));
+      if (finais.indexOf(q) >= 0) grp.appendChild(el('circle', { cx: P.x, cy: P.y, r: R - 5, class: 'interno' }));
+      var label = (a.nomes && a.nomes[q] !== undefined) ? a.nomes[q] : ('q' + q);
+      grp.appendChild(el('text', { x: P.x, y: P.y + 4, 'text-anchor': 'middle' }, label));
       gNos.appendChild(grp);
     }
     var S = pos[a.start];
@@ -127,7 +129,7 @@
   function destacar(svg, ativos, finalOk) {
     svg.querySelectorAll('.no').forEach(function (n) { n.classList.remove('ativo', 'aceito'); });
     (ativos || []).forEach(function (q) {
-      var n = svg.querySelector('#no-q' + q);
+      var n = svg.querySelector('[data-q="' + q + '"]') || svg.querySelector('#no-q' + q);
       if (n) n.classList.add(finalOk && finalOk.indexOf(q) >= 0 ? 'aceito' : 'ativo');
     });
   }

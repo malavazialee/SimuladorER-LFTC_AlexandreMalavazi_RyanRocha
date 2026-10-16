@@ -98,9 +98,48 @@ code { font-family: var(--mono); color: var(--acento); word-break: break-all; }
 .l-ativo { background: var(--acento); } .l-aceito { background: var(--ok); }
 
 .abas { display: flex; gap: .2rem; border-bottom: 1px solid var(--borda); margin-bottom: 1rem; flex-wrap: wrap; }
-.aba { background: none; border: 0; color: var(--suave); padding: .6rem 1rem; cursor: pointer; border-bottom: 2px solid transparent; font-size: .9rem; margin-bottom: -1px; }
-.aba:hover { color: var(--texto); }
-.aba.ativa { color: var(--acento); border-bottom-color: var(--acento); }
+.aba, .gr-aba { background: none; border: 0; color: var(--suave); padding: .6rem 1rem; cursor: pointer; border-bottom: 2px solid transparent; font-size: .9rem; margin-bottom: -1px; }
+.aba:hover, .gr-aba:hover { color: var(--texto); }
+.aba.ativa, .gr-aba.ativa { color: var(--acento); border-bottom-color: var(--acento); }
+
+.tipo-badge {
+  display: inline-block;
+  padding: .25rem .65rem;
+  border-radius: 6px;
+  font: 600 .82rem var(--sans);
+  letter-spacing: .02em;
+}
+.tipo-badge.gld, .tipo-badge.glud {
+  background: rgba(95, 211, 154, .16);
+  color: var(--ok);
+  border: 1px solid rgba(95, 211, 154, .3);
+}
+.tipo-badge.gle, .tipo-badge.glue {
+  background: rgba(100, 180, 246, .16);
+  color: #64b5f6;
+  border: 1px solid rgba(100, 180, 246, .3);
+}
+.tipo-badge.invalida {
+  background: rgba(239, 111, 108, .16);
+  color: var(--erro);
+  border: 1px solid rgba(239, 111, 108, .3);
+}
+
+.deriva-passo {
+  margin: .6rem 0;
+  padding: .6rem .8rem;
+  background: #0e1218;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--acento);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: .95rem;
+  word-break: break-all;
+}
+.deriva-passo.sucesso {
+  border-left-color: var(--ok);
+  background: rgba(95, 211, 154, .06);
+}
 .dica { color: var(--suave); font-size: .85rem; margin: 0 0 .6rem; }
 .duas-col { display: grid; grid-template-columns: 1fr 220px; gap: 1rem; margin-bottom: 1rem; }
 @media (max-width: 700px) { .duas-col { grid-template-columns: 1fr; } }

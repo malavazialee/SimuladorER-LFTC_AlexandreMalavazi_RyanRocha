@@ -89,6 +89,16 @@
     return Object.keys(r).map(Number).sort(function (x, y) { return x - y; });
   }
 
+  function nomeEstado(a, q) {
+    return (a.nomes && a.nomes[q] !== undefined) ? a.nomes[q] : ('q' + q);
+  }
+
+  function obterFinais(a) {
+    if (Array.isArray(a.finals)) return a.finals;
+    if (a.final !== undefined) return [a.final];
+    return [];
+  }
+
   // Simula w e devolve o rastro passo a passo + veredito com motivo.
   function simular(a, w) {
     var simbolos = Array.from(w);
@@ -102,7 +112,7 @@
     for (var i = 0; i < simbolos.length; i++) {
       var c = simbolos[i];
       if (!alfa[c] && !motivo) {
-        motivo = "o símbolo '" + c + "' (posição " + (i + 1) + ") não pertence ao alfabeto da ER";
+        motivo = "o símbolo '" + c + "' (posição " + (i + 1) + ") não pertence ao alfabeto";
       }
       var m = mover(a, atual, c);
       atual = fechoEps(a, m);
@@ -113,13 +123,17 @@
       }
     }
 
+    var finais = obterFinais(a);
     var consumiu = passos.length - 1 === simbolos.length;
-    var aceita = consumiu && atual.indexOf(a.final) >= 0;
+    var ativosFinais = atual.filter(function (q) { return finais.indexOf(q) >= 0; });
+    var aceita = consumiu && ativosFinais.length > 0;
+
     if (aceita) {
-      motivo = 'estado final q' + a.final + ' pertence ao conjunto ativo final';
+      motivo = 'estado final ' + ativosFinais.map(function (q) { return nomeEstado(a, q); }).join(', ') + ' pertence ao conjunto ativo final';
     } else if (!motivo) {
-      motivo = 'cadeia consumida, porém {' + atual.map(function (q) { return 'q' + q; }).join(', ') +
-        '} não contém o estado final q' + a.final;
+      var nomesFinais = finais.map(function (q) { return nomeEstado(a, q); }).join(', ');
+      motivo = 'cadeia consumida, porém {' + atual.map(function (q) { return nomeEstado(a, q); }).join(', ') +
+        '} não contém nenhum estado final {' + nomesFinais + '}';
     }
     return { aceita: aceita, motivo: motivo, passos: passos, simbolos: simbolos };
   }
@@ -127,13 +141,16 @@
   // Distância mínima até o final: ε custa 0 e cada símbolo custa 1.
   // A busca percorre os arcos ao contrário e prioriza os de custo zero.
   function distanciasAteFinal(a) {
-    var inversas = [], dist = [], fila = {}, inicio = 0, fim = 1;
+    var inversas = [], dist = [], fila = {}, inicio = 0, fim = 0;
     for (var i = 0; i < a.n; i++) { inversas[i] = []; dist[i] = Infinity; }
     a.trans.forEach(function (t) {
       inversas[t.to].push({ from: t.from, custo: t.sym === null ? 0 : 1 });
     });
-    dist[a.final] = 0;
-    fila[0] = a.final;
+    var finais = obterFinais(a);
+    finais.forEach(function (f) {
+      dist[f] = 0;
+      fila[fim++] = f;
+    });
     while (inicio < fim) {
       var q = fila[inicio];
       delete fila[inicio++];
@@ -149,9 +166,10 @@
     return dist;
   }
 
-  // Lista L(ER) até o tamanho dado, em ordem de tamanho e depois lexicográfica.
+  // Lista L(ER/G) até o tamanho dado, em ordem de tamanho e depois lexicográfica.
   function enumerar(a, alfabeto, maxLen, limite) {
     var saida = [], dist = distanciasAteFinal(a), maxCandidatos = 50000;
+    var finais = obterFinais(a);
     function podeAceitar(conjunto, restantes) {
       return conjunto.some(function (q) { return dist[q] <= restantes; });
     }
@@ -159,7 +177,7 @@
     if (!podeAceitar(fronteira[0].set, maxLen)) return { lista: saida, truncou: false };
     for (var len = 0; len <= maxLen; len++) {
       for (var i = 0; i < fronteira.length; i++) {
-        if (fronteira[i].set.indexOf(a.final) >= 0) {
+        if (fronteira[i].set.some(function (q) { return finais.indexOf(q) >= 0; })) {
           // A próxima aceitação confirma que existem resultados além do limite.
           if (saida.length >= limite) return { lista: saida, truncou: true };
           saida.push(fronteira[i].s);
@@ -183,5 +201,5 @@
     return { lista: saida, truncou: false };
   }
 
-  global.Automato = { thompson: thompson, fechoEps: fechoEps, mover: mover, simular: simular, enumerar: enumerar };
+  global.Automato = { thompson: thompson, fechoEps: fechoEps, mover: mover, simular: simular, enumerar: enumerar, nomeEstado: nomeEstado, obterFinais: obterFinais };
 })(window);

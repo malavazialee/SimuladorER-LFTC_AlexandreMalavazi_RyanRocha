@@ -1,16 +1,56 @@
 # RegexLab
 
-Simulador de expressões regulares para a disciplina de Linguagens Formais e Teoria da Computação, da UNESP de Presidente Prudente.
+Simulador de expressões regulares e gramáticas regulares para a disciplina de Linguagens Formais e Teoria da Computação (LFTC), da UNESP de Presidente Prudente (Prof. Dr. Celso Olivete Júnior).
 
 **Autores:** Alexandre Vinícius Malavazi e Ryan Victor Rocha Marson.
 
-O programa recebe uma expressão regular, monta um autômato finito não determinístico com transições vazias pela construção de Thompson e permite testar cadeias. A simulação mostra os estados ativos e o resultado de cada passo.
+O sistema integra três modos complementares em uma única plataforma web:
+1. **ER formal &rarr; AFND-ε:** recebe uma expressão regular, monta o autômato finito não determinístico pela construção de Thompson e permite testar cadeias passo a passo.
+2. **Gramática Regular (GR):** recebe um conjunto de regras de produção, classifica a gramática (GLD, GLUD, GLE, GLUE ou Não-Regular), constrói o autômato finito equivalente, exibe a derivação formal ($S \Rightarrow \dots \Rightarrow w$) e permite simulação interativa.
+3. **REGEXP:** analisador de padrões com o motor RegExp nativo do JavaScript para casamento em texto.
+
+---
 
 ## Como abrir
 
-Se o projeto estiver em um ZIP, clique com o botão direito e escolha **Extrair tudo**. Depois, abra o `index.html` da pasta extraída. O arquivo `style.css` e a pasta `src` devem ficar junto dele.
+Se o projeto estiver em um arquivo ZIP, clique com o botão direito e escolha **Extrair tudo**. Depois, abra o arquivo `index.html` em qualquer navegador moderno. O arquivo `style.css` e a pasta `src` devem permanecer na mesma pasta.
 
-Não é necessário instalar nada para usar o simulador. As fontes do Google Fonts são opcionais; sem conexão, são usadas as fontes disponíveis no computador.
+Não é necessário instalar nenhum compilador, servidor ou dependência (Node, Python, etc.). O simulador funciona 100% no cliente (HTML, CSS e JavaScript puros).
+
+---
+
+## Gramática Regular (GR)
+
+O novo módulo permite analisar, classificar, simular e derivar gramáticas regulares formais $G = (V_n, V_t, P, S)$.
+
+### Formato de entrada
+As regras podem ser escritas em múltiplas linhas ou agrupadas com `|`:
+```text
+S -> aA | bS | ε
+A -> aA | bB | b
+B -> aS | b
+```
+Também são aceitos os separadores `→` e `::=`. A cadeia vazia pode ser representada por `ε`, `λ` ou `&`.
+
+### Classificação Formal Automática
+O simulador analisa todas as regras de produção e determina:
+- **GLD (Gramática Linear à Direita):** produções da forma $A \to wB$ ou $A \to w$ ($w \in V_t^*$).
+- **GLUD (Gramática Linear Unitária à Direita):** produções da forma $A \to aB$, $A \to a$ ou $A \to \varepsilon$ ($a \in V_t$).
+- **GLE (Gramática Linear à Esquerda):** produções da forma $A \to Bw$ ou $A \to w$ ($w \in V_t^*$).
+- **GLUE (Gramática Linear Unitária à Esquerda):** produções da forma $A \to Ba$, $A \to a$ ou $A \to \varepsilon$ ($a \in V_t$).
+- **Não Regular / Inválida:** aponta pedagogicamente o motivo caso haja mais de uma variável no lado direito (ex.: $A \to BC$), variável no meio de terminais (ex.: $A \to aBb$), ou mistura de regras lineares à direita e à esquerda.
+
+### Conversão para AFND
+- **Para GLD/GLUD:** cada variável não-terminal torna-se um estado do autômato com o mesmo nome ($S, A, B\dots$). Regras puramente terminais direcionam para um estado aceitador $F$. Regras $A \to \varepsilon$ tornam $A$ um estado final. Regras com múltiplos terminais são decompostas em estados intermediários.
+- **Para GLE/GLUE:** aplica a construção dual: cria um novo estado inicial $I$, inverte o sentido das transições e define o símbolo inicial $S$ como estado final.
+
+### Derivação e Simulação Passo a Passo
+- **Árvore/Sequência de Derivação:** para qualquer cadeia testada, encontra a derivação formal $S \Rightarrow \alpha_1 \Rightarrow \dots \Rightarrow w$, destacando em cada passo a regra aplicada, o símbolo terminal produzido e a variável substituída.
+- **Controles interativos:** avançar, retroceder, ir para o início/fim e reproduzir automaticamente com destaque dos estados ativos no diagrama SVG.
+- **Teste em lote:** testa várias cadeias simultaneamente com resultado imediato (aceita/rejeita) e derivação resumida.
+- **Enumeração da Linguagem:** gera todas as palavras pertencentes a $L(G)$ até o comprimento configurado.
+
+---
 
 ## ER formal
 
@@ -24,27 +64,26 @@ Não é necessário instalar nada para usar o simulador. As fontes do Google Fon
 | `ε`, `λ` ou `&` | Cadeia vazia |
 | `∅` ou `#` | Linguagem vazia |
 
-A precedência é: fecho, concatenação e união. Por exemplo, `a|bc*` significa `a|(b(c*))`.
+A precedência é: **fecho** &gt; **concatenação** &gt; **união**. Por exemplo, `a|bc*` significa `a|(b(c*))`.
 
-O conjunto de símbolos é obtido a partir da expressão. A cadeia vazia e a linguagem vazia não acrescentam símbolos a esse conjunto.
-
-As abas permitem testar várias cadeias, acompanhar uma simulação, consultar a tabela de transições e listar cadeias da linguagem até um comprimento escolhido. No teste em lote, use uma cadeia por linha e `ε`, `λ` ou `&` para representar a vazia. A enumeração mostra até 400 cadeias e informa quando a listagem é incompleta.
+---
 
 ## REGEXP
 
-Este modo usa o motor RegExp do JavaScript. Ele permite procurar ocorrências em um texto, consultar posições e grupos de captura, ignorar maiúsculas com `i` e buscar todas as ocorrências com `g`. A opção de linha inteira verifica cada linha separadamente.
+Modo de testes práticos baseado no motor RegExp do JavaScript, com suporte a busca global (`g`), insensibilidade a maiúsculas (`i`), casamento por linha inteira (`^ $`), posições exatas e grupos de captura.
 
-A sintaxe é diferente da ER formal: `+` indica uma ou mais repetições e `.` é um coringa. Para testar identificadores, um exemplo é `^[a-z_][0-9a-z_]*$`. Letras como `L` e `D` são literais; não são abreviações automáticas para letras e dígitos.
+---
 
-São exibidas até 1000 ocorrências, com aviso quando existem outras.
+## Arquivos do Projeto
 
-## Arquivos
-
-- `index.html`: interface.
-- `style.css`: aparência e adaptação para telas menores.
-- `src/parser.js`: leitura da expressão e agrupamento dos operadores.
-- `src/automato.js`: construção de Thompson, simulação e enumeração.
-- `src/diagrama.js`: desenho do autômato em SVG.
-- `src/exemplos.js`: expressões de exemplo.
-- `src/regexp.js`: modo REGEXP.
-- `src/app.js`: eventos e integração da interface.
+- `index.html`: interface web responsiva com os três modos integrados.
+- `style.css`: design em tema escuro, tipografia com IBM Plex Sans/Mono e adaptação para dispositivos móveis.
+- `src/gramatica.js`: analisador de gramáticas regulares, classificação formal (GLD/GLUD/GLE/GLUE), conversão para AFND e motor de derivação.
+- `src/exemplos_gr.js`: coleção de gramáticas regulares clássicas de LFTC (identificadores, número par de 'a's, terminadas em 'abb', $a^n b^m$, binários ímpares, GLE, etc.).
+- `src/app_gr.js`: controlador e integração da interface do simulador de gramáticas.
+- `src/parser.js`: analisador léxico e sintático da linguagem de expressões regulares formais.
+- `src/automato.js`: construção de Thompson, fecho-ε, simulação de autômatos finitos e enumeração de cadeias.
+- `src/diagrama.js`: renderizador SVG vetorial do autômato com posicionamento em camadas e destaque animado.
+- `src/exemplos.js`: expressões regulares formais de exemplo.
+- `src/regexp.js`: motor de testes com expressões regulares padrão RegExp.
+- `src/app.js`: controlador principal da interface e inicialização dos módulos.

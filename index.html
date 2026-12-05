@@ -21,6 +21,7 @@
     <nav class="modos" role="tablist">
       <button class="modo ativo" data-modo="formal" id="btn-formal">ER formal &rarr; AFND-ε</button>
       <button class="modo" data-modo="gr" id="btn-gr">Gramática Regular (GR)</button>
+      <button class="modo" data-modo="af" id="btn-af">Autômatos (AFD/AFND)</button>
       <button class="modo" data-modo="regexp" id="btn-regexp">REGEXP</button>
     </nav>
   </header>
@@ -220,6 +221,136 @@
       </div>
     </section>
 
+    <!-- ================= MODO AUTÔMATOS (AFD / AFND) ================= -->
+    <section id="modo-af" class="painel-modo oculto">
+      <div class="cartao entrada">
+        <div class="cabeca-cartao">
+          <h2>Autômato finito <small>(AFD / AFND · diagrama de estados)</small></h2>
+          <div class="linha-er af-topo">
+            <select id="af-exemplos" aria-label="Exemplos de autômatos"></select>
+            <button class="secundario" id="af-limpar">Limpar tudo</button>
+          </div>
+        </div>
+        <div id="af-status" class="status"></div>
+        <div class="grade-info">
+          <div><span class="rot">Classificação</span><span id="af-tipo">—</span></div>
+          <div><span class="rot">Alfabeto Σ</span><code id="af-alfabeto">—</code></div>
+          <div><span class="rot">Estados / transições</span><code id="af-tamanho">—</code></div>
+          <div><span class="rot">Inicial e finais</span><code id="af-resumo-estados">—</code></div>
+        </div>
+        <details class="ajuda">
+          <summary>Como usar o editor</summary>
+          <ul>
+            <li>Adicione estados pelo nome. O primeiro estado vira o inicial automaticamente; o inicial e os finais são marcados na tabela de estados.</li>
+            <li>Em transições, cada caractere digitado vira um símbolo: <code>01</code> e <code>0,1</code> criam duas transições. A cadeia vazia (ε) não existe aqui.</li>
+            <li>Se houver mais de um destino para o mesmo estado e símbolo, o autômato é classificado como <b>AFND</b>. Se faltar alguma transição, é um <b>AFD parcial</b>: a cadeia é rejeitada ao cair nela.</li>
+            <li>Remover um estado também remove as transições que entram nele ou saem dele.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="cartao">
+        <div class="cabeca-cartao">
+          <h2>Diagrama de estados</h2>
+          <div class="legenda"><i class="l-ativo"></i>ativo <i class="l-aceito"></i>final ativo</div>
+        </div>
+        <div class="rolagem"><svg id="af-diagrama" role="img" aria-label="Diagrama de estados do autômato"></svg></div>
+      </div>
+
+      <div class="cartao">
+        <h2 class="sub">Editor de estados</h2>
+        <div class="linha-er">
+          <input id="af-novo-estado" type="text" placeholder="nome do novo estado, ex.: q4" spellcheck="false" autocomplete="off" maxlength="20">
+          <button class="primario" id="af-add-estado">Adicionar estado</button>
+        </div>
+        <div id="af-msg-estado" class="status"></div>
+        <div class="rolagem"><table id="af-tab-estados" class="tabela"></table></div>
+      </div>
+
+      <div class="cartao">
+        <h2 class="sub" id="af-titulo-trans">Editor de transições</h2>
+        <div class="af-form">
+          <label>De
+            <select id="af-de" aria-label="Estado de origem"></select>
+          </label>
+          <label>Símbolo(s)
+            <input id="af-simbolo" type="text" placeholder="ex.: a  ou  0,1" maxlength="30" spellcheck="false" autocomplete="off">
+          </label>
+          <label>Para
+            <select id="af-para" aria-label="Estado de destino"></select>
+          </label>
+          <div class="botoes">
+            <button class="primario" id="af-add-trans">Adicionar transição</button>
+            <button class="secundario oculto" id="af-cancel-trans">Cancelar</button>
+          </div>
+        </div>
+        <div id="af-msg-trans" class="status"></div>
+        <div class="rolagem"><table id="af-tab-trans" class="tabela"></table></div>
+      </div>
+
+      <div class="cartao">
+        <div class="abas" role="tablist">
+          <button class="af-aba ativa" data-af-aba="testar">Testar cadeias</button>
+          <button class="af-aba" data-af-aba="passo">Passo a passo</button>
+          <button class="af-aba" data-af-aba="tabela">Tabela δ</button>
+          <button class="af-aba" data-af-aba="conversao">AFND → AFD</button>
+          <button class="af-aba" data-af-aba="linguagem">Linguagem</button>
+        </div>
+
+        <div class="conteudo-aba" id="af-aba-testar">
+          <p class="dica">Uma cadeia por linha. Use <code>ε</code>, <code>λ</code> ou <code>&amp;</code> para a cadeia vazia.</p>
+          <div class="duas-col">
+            <textarea id="af-lote" rows="9" spellcheck="false"></textarea>
+            <div>
+              <button class="primario" id="af-btn-lote">Testar todas</button>
+              <div id="af-resumo-lote" class="resumo"></div>
+            </div>
+          </div>
+          <div class="rolagem"><table id="af-tab-lote" class="tabela"></table></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="af-aba-passo">
+          <div class="linha-er">
+            <input id="af-cadeia" type="text" placeholder="cadeia a simular, ex.: ababb" spellcheck="false" autocomplete="off">
+            <button class="primario" id="af-btn-iniciar">Iniciar</button>
+          </div>
+          <div id="af-fita" class="fita"></div>
+          <div class="controles">
+            <button id="af-btn-ini">⏮</button>
+            <button id="af-btn-ant">◀ Anterior</button>
+            <button id="af-btn-prox">Próximo ▶</button>
+            <button id="af-btn-fim">⏭</button>
+            <button id="af-btn-play">Reproduzir</button>
+          </div>
+          <div id="af-info-passo" class="info-passo"></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="af-aba-tabela">
+          <p class="dica"><b>→</b> estado inicial &nbsp; <b>*</b> estado final &nbsp; ∅ = sem transição &nbsp; <span class="multi-legenda">valor em destaque</span> = mais de um destino (AFND)</p>
+          <div class="rolagem"><table id="af-tab-delta" class="tabela delta"></table></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="af-aba-conversao">
+          <p class="dica">Construção de subconjuntos: gera um AFD que aceita a mesma linguagem. Cada estado do AFD é um conjunto de estados do autômato atual.</p>
+          <div class="controles">
+            <button class="primario" id="af-btn-converter">Construir AFD equivalente</button>
+            <button class="secundario" id="af-btn-carregar">Carregar AFD no editor</button>
+          </div>
+          <div id="af-conv-resumo" class="resumo"></div>
+          <div class="rolagem"><table id="af-tab-conv" class="tabela delta"></table></div>
+        </div>
+
+        <div class="conteudo-aba oculto" id="af-aba-linguagem">
+          <div class="linha-er curta">
+            <label for="af-max-len">Tamanho máximo</label>
+            <input id="af-max-len" type="number" min="0" max="12" value="4">
+            <button class="primario" id="af-btn-listar">Listar</button>
+          </div>
+          <div id="af-lista-lang" class="chips"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= MODO REGEXP ================= -->
     <section id="modo-regexp" class="painel-modo oculto">
       <div class="cartao">
@@ -261,6 +392,8 @@ Ligue para 999-0000 ou 123-45678.</textarea>
   <script src="src/gramatica.js"></script>
   <script src="src/exemplos_gr.js"></script>
   <script src="src/app_gr.js"></script>
+  <script src="src/af.js"></script>
+  <script src="src/app_af.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

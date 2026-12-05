@@ -7,7 +7,8 @@ Simulador de expressões regulares e gramáticas regulares para a disciplina de 
 O sistema integra três modos complementares em uma única plataforma web:
 1. **ER formal &rarr; AFND-ε:** recebe uma expressão regular, monta o autômato finito não determinístico pela construção de Thompson e permite testar cadeias passo a passo.
 2. **Gramática Regular (GR):** recebe um conjunto de regras de produção, classifica a gramática (GLD, GLUD, GLE, GLUE ou Não-Regular), constrói o autômato finito equivalente, exibe a derivação formal ($S \Rightarrow \dots \Rightarrow w$) e permite simulação interativa.
-3. **REGEXP:** analisador de padrões com o motor RegExp nativo do JavaScript para casamento em texto.
+3. **Autômatos (AFD/AFND):** editor de diagramas de estados, classificação, simulação passo a passo e conversão AFND → AFD.
+4. **REGEXP:** analisador de padrões com o motor RegExp nativo do JavaScript para casamento em texto.
 
 ---
 
@@ -74,6 +75,20 @@ Modo de testes práticos baseado no motor RegExp do JavaScript, com suporte a bu
 
 ---
 
+## Autômatos finitos (AFD / AFND)
+
+Editor de diagramas de estados para autômatos finitos determinísticos e não determinísticos (sem transições-ε).
+
+- **Editor:** adicionar, renomear, marcar como inicial/final e remover estados; adicionar, editar e remover transições. Cada caractere digitado vira um símbolo (`01` = `0` e `1`).
+- **Classificação automática:** AFD, AFD parcial (há transições ausentes) ou AFND (mais de um destino para o mesmo estado e símbolo).
+- **Simulação:** passo a passo com a fita e os estados ativos destacados no diagrama, e teste de várias cadeias de uma vez.
+- **Conversão AFND → AFD** pela construção de subconjuntos, com opção de carregar o AFD gerado no editor.
+- **Linguagem:** listagem das cadeias aceitas até um tamanho máximo.
+
+Implementado em `src/af.js` (lógica pura) e `src/app_af.js` (interface).
+
+---
+
 ## Arquivos do Projeto
 
 - `index.html`: interface web responsiva com os três modos integrados.
@@ -86,4 +101,6 @@ Modo de testes práticos baseado no motor RegExp do JavaScript, com suporte a bu
 - `src/diagrama.js`: renderizador SVG vetorial do autômato com posicionamento em camadas e destaque animado.
 - `src/exemplos.js`: expressões regulares formais de exemplo.
 - `src/regexp.js`: motor de testes com expressões regulares padrão RegExp.
+- `src/af.js`: modelo de AFD/AFND, edição, classificação, conversão AFND → AFD e preparação para a simulação.
+- `src/app_af.js`: controlador do modo Autômatos (editor, diagrama, simulação e tabelas).
 - `src/app.js`: controlador principal da interface e inicialização dos módulos.
